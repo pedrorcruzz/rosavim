@@ -1,5 +1,5 @@
 local M = {}
-local PATH_SEP = vim.loop.os_uname().version:match("Windows") and "\\" or "/"
+local PATH_SEP = vim.uv.os_uname().version:match("Windows") and "\\" or "/"
 
 local get_compiled_path = function(theme)
     return table.concat({vim.fn.stdpath("state"), "rosagawa", theme .. "_compiled.lua"}, PATH_SEP)
@@ -15,7 +15,7 @@ end
 ---@param highlights table
 ---@param termcolors table
 function M.compile(theme, highlights, termcolors)
-    vim.loop.fs_mkdir(vim.fn.stdpath("state") .. PATH_SEP .. "rosagawa", 448)
+    vim.uv.fs_mkdir(vim.fn.stdpath("state") .. PATH_SEP .. "rosagawa", 448)
 
     local fname = get_compiled_path(theme)
     local file, err = io.open(fname, "wb")
