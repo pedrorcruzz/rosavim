@@ -34,7 +34,7 @@ local function resize_explorer(dir)
   end
   local fixed = vim.wo[box].winfixwidth
   vim.wo[box].winfixwidth = false
-  pcall(vim.api.nvim_win_set_width, box, width)
+  pcall(vim.api.nvim_win_resize, box, width, -1)
   vim.wo[box].winfixwidth = fixed
   if layout.opts and layout.opts.layout then
     layout.opts.layout.width = width
@@ -64,10 +64,10 @@ local function restore_protected(before)
   for win, size in pairs(before) do
     if vim.api.nvim_win_is_valid(win) then
       if vim.api.nvim_win_get_width(win) ~= size[1] then
-        pcall(vim.api.nvim_win_set_width, win, size[1])
+        pcall(vim.api.nvim_win_resize, win, size[1], -1)
       end
       if vim.api.nvim_win_get_height(win) ~= size[2] then
-        pcall(vim.api.nvim_win_set_height, win, size[2])
+        pcall(vim.api.nvim_win_resize, win, -1, size[2])
       end
     end
   end

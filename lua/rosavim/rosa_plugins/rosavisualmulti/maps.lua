@@ -1,163 +1,92 @@
+--- Buffer-local keys while a session is active.
+---
+--- Placement keys are always on. The occurrence keys (`c`, `d`, `y`, case
+--- changes...) only exist in sessions started from a word or selection; in
+--- column sessions those keys stay native, so `cw`, `dd`, `y$` and friends
+--- run at every cursor as usual. `i`, `I`, `A`, `.` and `@` are never mapped:
+--- the native engine already replays them at each cursor.
 local M = {}
 
 local state = require 'rosavim.rosa_plugins.rosavisualmulti.state'
 local cursors = require 'rosavim.rosa_plugins.rosavisualmulti.cursors'
 local edit = require 'rosavim.rosa_plugins.rosavisualmulti.edit'
-local insert = require 'rosavim.rosa_plugins.rosavisualmulti.insert'
 
-local active_buf = nil
+local function stop()
+  require('rosavim.rosa_plugins.rosavisualmulti').stop()
+end
+
+local function keys(seq)
+  return function()
+    edit.keys(seq)
+  end
+end
 
 M.keys = {
-  { 'n', 'next occurrence', cursors.next_occurrence },
-  { 'N', 'previous occurrence', cursors.prev_occurrence },
+  { 'n', 'next occurrence', cursors.next_occurrence, pattern = true },
+  { 'N', 'previous occurrence', cursors.prev_occurrence, pattern = true },
+  { 'q', 'skip and take next', cursors.skip, pattern = true },
+  { 'Q', 'remove cursor', cursors.remove_current },
   { ']', 'next cursor', cursors.goto_next },
   { '[', 'previous cursor', cursors.goto_prev },
-  { 'q', 'skip and take next', cursors.skip },
-  { 'Q', 'remove cursor', cursors.remove_current },
-  {
-    'i',
-    'insert before',
-    function()
-      insert.begin 'i'
-    end,
-  },
-  {
-    'a',
-    'insert after',
-    function()
-      insert.begin 'a'
-    end,
-  },
-  {
-    'I',
-    'insert at line start',
-    function()
-      insert.begin 'I'
-    end,
-  },
-  {
-    'A',
-    'insert at line end',
-    function()
-      insert.begin 'A'
-    end,
-  },
-  {
-    'c',
-    'change selection',
-    function()
-      insert.begin 'c'
-    end,
-  },
-  { 'd', 'delete selection', edit.delete },
-  { 'x', 'delete selection', edit.delete },
-  {
-    'D',
-    'delete lines',
-    function()
-      edit.delete_lines()
-      require('rosavim.rosa_plugins.rosavisualmulti').stop()
-    end,
-  },
-  { 'y', 'yank selection', edit.yank },
-  {
-    'p',
-    'paste after',
-    function()
-      edit.paste(false)
-    end,
-  },
-  {
-    'P',
-    'paste before',
-    function()
-      edit.paste(true)
-    end,
-  },
-  {
-    'gu',
-    'lowercase',
-    function()
-      edit.transform(string.lower)
-    end,
-  },
-  {
-    'gU',
-    'uppercase',
-    function()
-      edit.transform(string.upper)
-    end,
-  },
-  {
-    '~',
-    'toggle case',
-    function()
-      edit.transform(function(t)
-        return (t:gsub('%a', function(c)
-          return c:match '%l' and c:upper() or c:lower()
-        end))
-      end)
-    end,
-  },
-  {
-    '.',
-    'run normal command',
-    function()
-      require('rosavim.rosa_plugins.rosavisualmulti.ui').run_normal()
-    end,
-  },
-  {
-    '@',
-    'run macro',
-    function()
-      require('rosavim.rosa_plugins.rosavisualmulti.ui').run_macro()
-    end,
-  },
+  { '<C-n>', 'add next occurrence', cursors.find_under },
   { '<C-Down>', 'cursor down', cursors.add_down },
   { '<C-Up>', 'cursor up', cursors.add_up },
-  { '<C-n>', 'add next occurrence', cursors.find_under },
-  {
-    '<Esc>',
-    'exit',
-    function()
-      require('rosavim.rosa_plugins.rosavisualmulti').stop()
-    end,
-  },
+  { '<Esc>', 'exit', stop },
+
+  { 'a', 'insert after selection', keys 'gn<Esc>a', pattern = true },
+  { 'c', 'change selection', keys 'cgn', pattern = true },
+  { 'd', 'delete selection', keys 'dgn', pattern = true },
+  { 'x', 'delete selection', keys 'dgn', pattern = true },
+  { 'y', 'yank selection', keys 'ygn', pattern = true },
+  { 'p', 'paste over selection', keys 'gnp', pattern = true },
+  { 'P', 'paste before selection', keys 'P', pattern = true },
+  { 'D', 'delete lines', keys 'dd', pattern = true },
+  { 'gu', 'lowercase', keys 'gugn', pattern = true },
+  { 'gU', 'uppercase', keys 'gUgn', pattern = true },
+  { '~', 'toggle case', keys 'g~gn', pattern = true },
 }
 
-local function wrap(fn)
+local active = nil -- { buf, lhs[] }
+
+local function after(fn)
   return function()
     if not state.active() then
       return
     end
     fn()
-    if state.session() then
-      cursors.sync()
-    end
+    require('rosavim.rosa_plugins.rosavisualmulti').refresh()
   end
 end
 
 function M.attach()
-  local buf = vim.api.nvim_get_current_buf()
-  if active_buf == buf then
+  local cur = state.session()
+  if not cur then
+    return
+  end
+  local want = cur.pattern ~= nil
+  if active and active.buf == cur.buf and active.pattern == want then
     return
   end
   M.detach()
-  active_buf = buf
+  active = { buf = cur.buf, pattern = want, lhs = {} }
   for _, k in ipairs(M.keys) do
-    vim.keymap.set('n', k[1], wrap(k[3]), { buffer = buf, nowait = true, desc = 'Rosavisualmulti: ' .. k[2] })
+    if want or not k.pattern then
+      vim.keymap.set('n', k[1], after(k[3]), { buffer = cur.buf, nowait = true, desc = 'Rosavisualmulti: ' .. k[2] })
+      table.insert(active.lhs, k[1])
+    end
   end
 end
 
 function M.detach()
-  if not active_buf or not vim.api.nvim_buf_is_valid(active_buf) then
-    active_buf = nil
+  if not active then
     return
   end
-  for _, k in ipairs(M.keys) do
-    pcall(vim.keymap.del, 'n', k[1], { buffer = active_buf })
+  if vim.api.nvim_buf_is_valid(active.buf) then
+    for _, lhs in ipairs(active.lhs) do
+      pcall(vim.keymap.del, 'n', lhs, { buffer = active.buf })
+    end
   end
-  active_buf = nil
+  active = nil
 end
 
 return M

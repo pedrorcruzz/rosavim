@@ -310,17 +310,6 @@ local function set_groups()
     SnacksNotifierBorderError = { fg = colors.red },
     SnacksNotifierTitleInfo = { fg = colors.fgAlt },
 
-    -- noice
-    NoiceConfirmBorder = { fg = colors.border },
-    NoiceCmdlinePrompt = { fg = colors.fgInactive },
-    NoiceCmdlinePopupBorder = { fg = colors.border },
-    NoiceCmdlinePopupTitleCmdline = { fg = colors.fgAlt },
-    NoiceCmdlinePopupTitle = { fg = colors.fgAlt },
-    NoiceCmdlineTitle = { fg = colors.fgAlt },
-    NoiceCmdlineIcon = { fg = colors.fg },
-    NoiceCmdlineIconSearch = { fg = colors.magenta },
-
-
     -- bufferline
     BufferLineBackground = { fg = colors.fgInactive, bg = bl_bg },
     BufferLineBufferSelected = { fg = colors.fg, bg = bl_bg, bold = true },

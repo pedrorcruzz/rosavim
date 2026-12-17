@@ -49,7 +49,9 @@ vim.api.nvim_create_autocmd('FileType', {
 
     if has_folds[lang] and vim.api.nvim_get_current_buf() == buf then
       vim.wo[0][0].foldmethod = 'expr'
-      vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+      -- A Lua function skips the Vimscript bridge that a 'v:lua' string
+      -- pays on every line evaluation.
+      vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
       vim.wo[0][0].foldlevel = 99
     end
   end,

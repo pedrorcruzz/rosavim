@@ -61,7 +61,7 @@ if vim.o.background == 'light' then
   colors.visual = '#d6e4f0'
   colors.search = '#fcd47e'
   colors.searchFg = '#000000'
-  -- Drives the yank flash (vim.highlight.on_yank falls back to IncSearch);
+  -- Drives the yank flash (vim.hl.hl_op falls back to IncSearch);
   -- rosamin's neutral value, matching `visual`, instead of the IDE's blue.
   colors.incsearch = '#ffdf80'
   colors.matchParen = '#93d9d9'

@@ -1025,10 +1025,10 @@ local function open_split(term)
       term.win = api.nvim_get_current_win()
       if term.direction == 'vertical' then
         local total = api.nvim_win_get_width(prev) + api.nvim_win_get_width(term.win)
-        pcall(api.nvim_win_set_width, term.win, math.floor(total / 2))
+        pcall(api.nvim_win_resize, term.win, math.floor(total / 2), -1)
       else
         local total = api.nvim_win_get_height(prev) + api.nvim_win_get_height(term.win)
-        pcall(api.nvim_win_set_height, term.win, math.floor(total / 2))
+        pcall(api.nvim_win_resize, term.win, -1, math.floor(total / 2))
       end
     else
       -- Opening from a normal buffer: pin to the bottom/right at preset size.

@@ -1,255 +1,81 @@
+--- Editing at every cursor.
+---
+--- Keys are handed to Nvim's own multicursor engine, which replays them at
+--- each cursor with per-cursor registers and a single undo step. Occurrence
+--- sessions edit through `gn` (the match under each cursor), so `c` is `cgn`,
+--- `d` is `dgn` and so on.
 local M = {}
 
 local api = vim.api
 local state = require 'rosavim.rosa_plugins.rosavisualmulti.state'
+local cursors = require 'rosavim.rosa_plugins.rosavisualmulti.cursors'
 
-function M.atomic(fn)
-  local first = true
-  local join = function()
-    if first then
-      first = false
-      return
-    end
-    pcall(vim.cmd, 'silent! undojoin')
+local function termcodes(keys)
+  return api.nvim_replace_termcodes(keys, true, false, true)
+end
+M.termcodes = termcodes
+
+local function restore_search()
+  local cur = state.session()
+  if cur and cur.pattern then
+    vim.fn.setreg('/', cur.pattern)
   end
-  fn(join)
 end
 
-function M.snapshot()
-  local cur = state.session()
-  if not cur then
-    return {}
-  end
-  state.sort()
-  local out = {}
-  for i, region in ipairs(cur.regions) do
-    local srow, scol, erow, ecol = state.range(region)
-    if srow then
-      table.insert(out, { region = region, index = i, srow = srow, scol = scol, erow = erow, ecol = ecol })
-    end
-  end
-  table.sort(out, function(a, b)
-    if a.srow ~= b.srow then
-      return a.srow > b.srow
-    end
-    return a.scol > b.scol
-  end)
-  return out
+--- Run keys from inside a mapping: they join the mapping's action, which the
+--- engine replays at every cursor.
+function M.keys(keys)
+  restore_search()
+  api.nvim_feedkeys(termcodes(keys), 'n', false)
 end
 
-function M.text_of(item)
+--- Run keys from outside a mapping (popup callbacks, the menu). They are fed
+--- as typed so the engine treats them as a fresh user action and cascades it.
+--- `raw` is inserted verbatim between `before` and `after` (user text).
+function M.typed(before, raw, after)
+  M.feed(termcodes(before or '') .. (raw or '') .. termcodes(after or ''))
+end
+
+--- Same as typed(), for a string whose key codes are already translated.
+function M.feed(str)
+  restore_search()
+  api.nvim_feedkeys(str, 'nt', false)
+end
+
+function M.has_pattern()
   local cur = state.session()
-  if not cur then
+  return cur ~= nil and cur.pattern ~= nil
+end
+
+--- Text of the occurrence under the primary cursor, '' if none.
+function M.primary_text()
+  local cur = state.session()
+  if not cur or not cur.pattern then
     return ''
   end
-  local ok, lines = pcall(api.nvim_buf_get_text, cur.buf, item.srow, item.scol, item.erow, item.ecol, {})
+  local row, col = state.primary()
+  local ok, found = pcall(vim.fn.matchbufline, cur.buf, cur.pattern, row + 1, row + 1)
   if not ok then
     return ''
   end
-  return table.concat(lines, '\n')
-end
-
-local function set_region(item, srow, scol, erow, ecol)
-  local cur = state.session()
-  if not cur then
-    return
-  end
-  api.nvim_buf_set_extmark(cur.buf, state.ns_pos, srow, scol, {
-    id = item.region.id,
-    end_row = erow,
-    end_col = ecol,
-    right_gravity = false,
-    end_right_gravity = true,
-  })
-end
-
-function M.replace(replace)
-  local cur = state.session()
-  if not cur then
-    return
-  end
-  local items = M.snapshot()
-  M.atomic(function(join)
-    for _, item in ipairs(items) do
-      local text = M.text_of(item)
-      local new = replace(item, text)
-      if new ~= nil then
-        join()
-        local repl = vim.split(new, '\n', { plain = true })
-        pcall(api.nvim_buf_set_text, cur.buf, item.srow, item.scol, item.erow, item.ecol, repl)
-        local erow = item.srow + #repl - 1
-        local ecol = #repl == 1 and (item.scol + #repl[1]) or #repl[#repl]
-        set_region(item, item.srow, item.scol, erow, ecol)
-      end
-    end
-  end)
-end
-
-function M.collapse(where)
-  local cur = state.session()
-  if not cur then
-    return
-  end
-  for _, item in ipairs(M.snapshot()) do
-    if where == 'end' then
-      set_region(item, item.erow, item.ecol, item.erow, item.ecol)
-    else
-      set_region(item, item.srow, item.scol, item.srow, item.scol)
+  for _, m in ipairs(found) do
+    if m.byteidx == col then
+      return m.text
     end
   end
+  return ''
 end
 
-function M.yank()
-  local parts = {}
-  local items = M.snapshot()
-  for i = #items, 1, -1 do
-    table.insert(parts, M.text_of(items[i]))
-  end
-  if #parts == 0 then
-    return
-  end
-  vim.fn.setreg(vim.v.register or '"', table.concat(parts, '\n'), 'v')
+local function pad(buf, row, col, amount)
+  api.nvim_buf_set_text(buf, row, col, row, col, { string.rep(' ', amount) })
 end
 
-function M.delete()
-  M.yank()
-  M.replace(function()
-    return ''
-  end)
-  M.collapse 'start'
-end
-
-function M.delete_lines()
-  local cur = state.session()
-  if not cur then
-    return
-  end
-  local rows, seen = {}, {}
-  for _, item in ipairs(M.snapshot()) do
-    for row = item.srow, item.erow do
-      if not seen[row] then
-        seen[row] = true
-        table.insert(rows, row)
-      end
-    end
-  end
-  table.sort(rows, function(a, b)
-    return a > b
-  end)
-  M.atomic(function(join)
-    for _, row in ipairs(rows) do
-      join()
-      pcall(api.nvim_buf_set_lines, cur.buf, row, row + 1, false, {})
-    end
-  end)
-end
-
-function M.paste(before)
-  local reg = vim.fn.getreg(vim.v.register or '"')
-  if reg == '' then
-    return
-  end
-  M.replace(function(_, text)
-    if text ~= '' then
-      return reg
-    end
-    return before and reg or nil
-  end)
-  local cur = state.session()
-  if not cur then
-    return
-  end
-  if not before then
-    local items = M.snapshot()
-    M.atomic(function(join)
-      for _, item in ipairs(items) do
-        if item.srow == item.erow and item.scol == item.ecol then
-          join()
-          local col = math.min(item.scol + 1, #(api.nvim_buf_get_lines(cur.buf, item.srow, item.srow + 1, false)[1] or ''))
-          pcall(api.nvim_buf_set_text, cur.buf, item.srow, col, item.srow, col, vim.split(reg, '\n', { plain = true }))
-        end
-      end
-    end)
-  end
-end
-
-function M.run_normal(cmd)
-  local cur = state.session()
-  if not cur or cmd == '' then
-    return
-  end
-  local items = M.snapshot()
-  M.atomic(function(join)
-    for _, item in ipairs(items) do
-      local row, col = state.clamp(cur.buf, item.srow, item.scol)
-      if pcall(api.nvim_win_set_cursor, 0, { row + 1, col }) then
-        join()
-        pcall(vim.cmd, 'noautocmd silent! normal! ' .. cmd)
-        local nrow, ncol = unpack(api.nvim_win_get_cursor(0))
-        nrow, ncol = state.clamp(cur.buf, nrow - 1, ncol)
-        api.nvim_buf_set_extmark(cur.buf, state.ns_pos, nrow, ncol, {
-          id = item.region.id,
-          end_row = nrow,
-          end_col = ncol,
-          right_gravity = false,
-          end_right_gravity = true,
-        })
-      end
-    end
-  end)
-  state.sort()
-end
-
-function M.run_macro(register)
-  M.run_normal('@' .. register)
-end
-
-local function pad_at(cur, row, col, amount)
-  api.nvim_buf_set_text(cur.buf, row, col, row, col, { string.rep(' ', amount) })
-end
-
-function M.align()
-  local cur = state.session()
-  if not cur then
-    return
-  end
-  local items = M.snapshot()
+--- Insert spaces so that the given spots (one per cursor) line up on the same
+--- byte column. Rightmost spots go first so earlier columns stay valid.
+local function pad_to_column(buf, spots)
   local target = 0
-  for _, item in ipairs(items) do
-    if item.scol > target then
-      target = item.scol
-    end
-  end
-  M.atomic(function(join)
-    for _, item in ipairs(items) do
-      local gap = target - item.scol
-      if gap > 0 then
-        join()
-        pcall(pad_at, cur, item.srow, item.scol, gap)
-      end
-    end
-  end)
-  state.sort()
-end
-
-function M.align_char(ch)
-  local cur = state.session()
-  if not cur or ch == '' then
-    return
-  end
-  local items = M.snapshot()
-  local spots = {}
-  local target = 0
-  for _, item in ipairs(items) do
-    local text = api.nvim_buf_get_lines(cur.buf, item.srow, item.srow + 1, false)[1] or ''
-    local at = text:find(ch, item.scol + 1, true)
-    if at then
-      local col = at - 1
-      spots[#spots + 1] = { row = item.srow, col = col }
-      if col > target then
-        target = col
-      end
-    end
+  for _, spot in ipairs(spots) do
+    target = math.max(target, spot.col)
   end
   table.sort(spots, function(a, b)
     if a.row ~= b.row then
@@ -257,25 +83,52 @@ function M.align_char(ch)
     end
     return a.col > b.col
   end)
-  M.atomic(function(join)
-    for _, spot in ipairs(spots) do
-      local gap = target - spot.col
-      if gap > 0 then
-        join()
-        pcall(pad_at, cur, spot.row, spot.col, gap)
+  local primary_shift = 0
+  local first = true
+  for _, spot in ipairs(spots) do
+    local gap = target - spot.col
+    if gap > 0 then
+      if not first then
+        pcall(vim.cmd, 'undojoin')
+      end
+      first = false
+      pcall(pad, buf, spot.row, spot.col, gap)
+      if spot.primary then
+        primary_shift = gap
       end
     end
-  end)
-  state.sort()
+  end
+  return primary_shift
 end
 
-function M.transform(fn)
-  M.replace(function(_, text)
-    if text == '' then
-      return nil
+--- Line every cursor up on the rightmost cursor's column.
+function M.align()
+  local cur = state.session()
+  if not cur then
+    return
+  end
+  local prow, pcol = state.primary()
+  local shift = pad_to_column(cur.buf, cursors.positions())
+  state.set_primary(prow, pcol + shift)
+end
+
+--- Line up the first `ch` at or after each cursor.
+function M.align_char(ch)
+  local cur = state.session()
+  if not cur or ch == '' then
+    return
+  end
+  local spots = {}
+  for _, p in ipairs(cursors.positions()) do
+    local text = api.nvim_buf_get_lines(cur.buf, p.row, p.row + 1, false)[1] or ''
+    local at = text:find(ch, p.col + 1, true)
+    if at then
+      spots[#spots + 1] = { row = p.row, col = at - 1 }
     end
-    return fn(text)
-  end)
+  end
+  local prow, pcol = state.primary()
+  pad_to_column(cur.buf, spots)
+  state.set_primary(prow, pcol)
 end
 
 return M

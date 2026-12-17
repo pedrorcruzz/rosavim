@@ -4,16 +4,43 @@ local api = vim.api
 local state = require 'rosavim.rosa_plugins.rosavisualmulti.state'
 local cursors = require 'rosavim.rosa_plugins.rosavisualmulti.cursors'
 local edit = require 'rosavim.rosa_plugins.rosavisualmulti.edit'
-local insert = require 'rosavim.rosa_plugins.rosavisualmulti.insert'
 
 local ns = api.nvim_create_namespace 'rosavm_menu'
 
+local function rvm()
+  return require 'rosavim.rosa_plugins.rosavisualmulti'
+end
+
+local function notify(msg)
+  pcall(function()
+    Snacks.notify.warn(msg, { title = 'Rosavisualmulti' })
+  end)
+end
+
+--- Menu entry that runs keys at every cursor.
+local function typed(before)
+  return function()
+    edit.typed(before)
+  end
+end
+
+--- Menu entry that only makes sense on occurrences (needs `gn`).
+local function on_selection(before)
+  return function()
+    if not edit.has_pattern() then
+      notify 'Needs a word or selection session (<C-n>)'
+      return
+    end
+    edit.typed(before)
+  end
+end
+
 local function entries_idle()
   return {
-    { key = 'w', icon = '󰆿 ', label = 'Select word under cursor', run = cursors.find_under },
-    { key = 'a', icon = '󰒅 ', label = 'Select all occurrences', run = cursors.select_all },
-    { key = 'j', icon = '󰁅 ', label = 'Add cursor down', run = cursors.add_down },
-    { key = 'k', icon = '󰁝 ', label = 'Add cursor up', run = cursors.add_up },
+    { key = 'w', icon = '󰆿 ', label = 'Select word under cursor', run = rvm().find_under },
+    { key = 'a', icon = '󰒅 ', label = 'Select all occurrences', run = rvm().select_all },
+    { key = 'j', icon = '󰁅 ', label = 'Add cursor down', run = rvm().add_down },
+    { key = 'k', icon = '󰁝 ', label = 'Add cursor up', run = rvm().add_up },
     {
       key = '/',
       icon = '󰍉 ',
@@ -34,57 +61,15 @@ local function entries_active()
     { key = 'k', icon = '󰁝 ', label = 'Add cursor up', run = cursors.add_up },
     { key = 'q', icon = '󰩹 ', label = 'Skip and take next', run = cursors.skip },
     { key = 'Q', icon = '󰅗 ', label = 'Remove cursor', run = cursors.remove_current },
-    {
-      key = 'i',
-      icon = '󰙊 ',
-      label = 'Insert before',
-      run = function()
-        insert.begin 'i'
-      end,
-    },
-    {
-      key = 'A',
-      icon = '󰙊 ',
-      label = 'Append at line end',
-      run = function()
-        insert.begin 'A'
-      end,
-    },
-    {
-      key = 'c',
-      icon = '󰏫 ',
-      label = 'Change selection',
-      run = function()
-        insert.begin 'c'
-      end,
-    },
-    { key = 'd', icon = '󰆴 ', label = 'Delete selection', run = edit.delete },
-    { key = 'D', icon = '󰗨 ', label = 'Delete whole lines', run = edit.delete_lines },
-    { key = 'y', icon = '󰆏 ', label = 'Yank selection', run = edit.yank },
-    {
-      key = 'p',
-      icon = '󰆐 ',
-      label = 'Paste over selection',
-      run = function()
-        edit.paste(false)
-      end,
-    },
-    {
-      key = 'u',
-      icon = '󰬴 ',
-      label = 'Lowercase',
-      run = function()
-        edit.transform(string.lower)
-      end,
-    },
-    {
-      key = 'U',
-      icon = '󰬈 ',
-      label = 'Uppercase',
-      run = function()
-        edit.transform(string.upper)
-      end,
-    },
+    { key = 'i', icon = '󰙊 ', label = 'Insert before', run = typed 'i' },
+    { key = 'A', icon = '󰙊 ', label = 'Append at line end', run = typed 'A' },
+    { key = 'c', icon = '󰏫 ', label = 'Change selection', run = on_selection 'cgn' },
+    { key = 'd', icon = '󰆴 ', label = 'Delete selection', run = on_selection 'dgn' },
+    { key = 'D', icon = '󰗨 ', label = 'Delete whole lines', run = typed 'dd' },
+    { key = 'y', icon = '󰆏 ', label = 'Yank selection', run = on_selection 'ygn' },
+    { key = 'p', icon = '󰆐 ', label = 'Paste over selection', run = on_selection 'gnp' },
+    { key = 'u', icon = '󰬴 ', label = 'Lowercase', run = on_selection 'gugn' },
+    { key = 'U', icon = '󰬈 ', label = 'Uppercase', run = on_selection 'gUgn' },
     {
       key = 'r',
       icon = '󰳽 ',
@@ -125,15 +110,7 @@ local function entries_active()
         M.run_macro()
       end,
     },
-    {
-      key = 'l',
-      icon = '󰉣 ',
-      label = 'Align cursors',
-      run = function()
-        edit.align()
-        cursors.sync()
-      end,
-    },
+    { key = 'l', icon = '󰉣 ', label = 'Align cursors', run = edit.align },
     {
       key = 'L',
       icon = '󰉣 ',
@@ -151,13 +128,17 @@ local function entries_active()
       end,
     },
     {
-      key = 'x',
-      icon = '󰅚 ',
-      label = 'Exit',
+      key = 'f',
+      icon = '󰆾 ',
+      label = 'Toggle follow (motions move every cursor)',
       run = function()
-        require('rosavim.rosa_plugins.rosavisualmulti').stop()
+        vim.bo.follow = not vim.bo.follow
+        pcall(function()
+          Snacks.notify.info('Follow mode ' .. (vim.bo.follow and 'on' or 'off'), { title = 'Rosavisualmulti' })
+        end)
       end,
     },
+    { key = 'x', icon = '󰅚 ', label = 'Exit', run = rvm().stop },
   }
 end
 
@@ -225,12 +206,10 @@ local function prompt(opts, on_confirm)
 end
 
 local function require_cursors()
-  if state.session() and state.count() > 0 then
+  if state.active() then
     return true
   end
-  pcall(function()
-    Snacks.notify.warn('No cursors selected', { title = 'Rosavisualmulti' })
-  end)
+  notify 'No cursors selected'
   return false
 end
 
@@ -238,27 +217,14 @@ function M.rename()
   if not require_cursors() then
     return
   end
-  local items = edit.snapshot()
-  local first = edit.text_of(items[#items])
-  local same = true
-  for _, item in ipairs(items) do
-    if edit.text_of(item) ~= first then
-      same = false
-      break
-    end
-  end
-  local title = ('󰳽  Rename %d '):format(#items)
-  prompt({ default = same and first or '', title = title }, function(input)
+  local selection = edit.has_pattern()
+  local title = ('󰳽  Rename %d '):format(state.count())
+  prompt({ default = edit.primary_text(), title = title }, function(input)
     if input == nil then
       return
     end
-    edit.replace(function()
-      return input
-    end)
-    if input == '' then
-      edit.collapse 'start'
-    end
-    cursors.sync()
+    -- Without an occurrence (column cursors) the text is inserted instead.
+    edit.typed(selection and 'cgn' or 'i', input, '<Esc>')
   end)
 end
 
@@ -267,7 +233,7 @@ function M.regex()
     if not input or input == '' then
       return
     end
-    cursors.from_regex(input)
+    rvm().from_regex(input)
   end)
 end
 
@@ -279,8 +245,8 @@ function M.run_normal()
     if not input or input == '' then
       return
     end
-    edit.run_normal(input)
-    cursors.sync()
+    -- Key notation such as <Esc> or <CR> is understood.
+    edit.typed(input)
   end)
 end
 
@@ -292,8 +258,7 @@ function M.run_macro()
     if not input or input == '' then
       return
     end
-    edit.run_macro(input:sub(1, 1))
-    cursors.sync()
+    edit.typed('@', input:sub(1, 1))
   end)
 end
 
@@ -306,12 +271,15 @@ function M.align_char()
       return
     end
     edit.align_char(input)
-    cursors.sync()
   end)
 end
 
 function M.surround()
   if not require_cursors() then
+    return
+  end
+  if not edit.has_pattern() then
+    notify 'Needs a word or selection session (<C-n>)'
     return
   end
   prompt({ title = '󰛔  Surround with ' }, function(input)
@@ -321,10 +289,10 @@ function M.surround()
     local pairs_map = { ['('] = ')', ['['] = ']', ['{'] = '}', ['<'] = '>' }
     local open = input:sub(1, 1)
     local close = pairs_map[open] or open
-    edit.transform(function(text)
-      return open .. text .. close
-    end)
-    cursors.sync()
+    -- `cgn` puts each match in that cursor's own "- register; put it back
+    -- between the pair.
+    local tc = edit.termcodes
+    edit.feed(tc 'cgn' .. open .. tc '<C-r><C-o>-' .. close .. tc '<Esc>')
   end)
 end
 
@@ -337,19 +305,16 @@ function M.numbers()
     if not n then
       return
     end
-    local items = edit.snapshot()
-    local total = #items
-    edit.replace(function(item)
-      return tostring(n + (total - item.index))
-    end)
-    cursors.sync()
+    -- Native `g CTRL-A` writes an ascending counter at each cursor; on an
+    -- occurrence session the match is replaced by it.
+    edit.typed((edit.has_pattern() and 'dgn' or '') .. math.floor(n) .. 'g<C-a>')
   end)
 end
 
 function M.menu()
   hl_setup()
 
-  local live = state.active() and state.count() > 0
+  local live = state.active()
   local entries = live and entries_active() or entries_idle()
 
   local pad = '  '
@@ -412,9 +377,7 @@ function M.menu()
     if entry then
       vim.schedule(function()
         entry.run()
-        if state.session() then
-          cursors.sync()
-        end
+        rvm().refresh()
       end)
     end
   end

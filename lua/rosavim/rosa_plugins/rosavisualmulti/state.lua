@@ -1,12 +1,26 @@
+--- Session bookkeeping for Rosavisualmulti.
+---
+--- The cursors themselves are native (Nvim 0.13 multicursor): every extra
+--- cursor is an extmark in the "nvim.multicursor" namespace and the primary
+--- cursor is the real one. Nvim replays edits at all of them, so this module
+--- only tracks what the native engine does not know about: which buffer owns
+--- the session and the search pattern the occurrence keys work with.
 local M = {}
 
 local api = vim.api
 
-M.ns_pos = api.nvim_create_namespace 'rosavm_pos'
-M.ns_hl = api.nvim_create_namespace 'rosavm_hl'
+M.ns = api.nvim_create_namespace 'nvim.multicursor'
 
+--- @class RosavmSession
+--- @field buf integer
+--- @field pattern string|nil Vim regex of the selected occurrence, nil for column sessions
+--- @field had_extras boolean True once the session has held more than one cursor
+--- @field col integer|nil Column that column sessions (add_down/add_up) keep to
+
+--- @type RosavmSession|nil
 local s = nil
 
+--- @return RosavmSession|nil
 function M.session()
   if s and api.nvim_buf_is_valid(s.buf) then
     return s
@@ -20,13 +34,14 @@ function M.active()
   return cur ~= nil and cur.buf == api.nvim_get_current_buf()
 end
 
+--- @return RosavmSession
 function M.start()
   local buf = api.nvim_get_current_buf()
   if s and s.buf ~= buf then
     M.stop()
   end
   if not s then
-    s = { buf = buf, regions = {}, index = 0, pattern = nil, whole_word = false }
+    s = { buf = buf, pattern = nil, had_extras = false }
   end
   return s
 end
@@ -34,162 +49,69 @@ end
 function M.stop()
   local cur = M.session()
   if cur then
-    api.nvim_buf_clear_namespace(cur.buf, M.ns_pos, 0, -1)
-    api.nvim_buf_clear_namespace(cur.buf, M.ns_hl, 0, -1)
+    api.nvim_buf_clear_namespace(cur.buf, M.ns, 0, -1)
     vim.b[cur.buf].rosavisualmulti = nil
   end
   s = nil
 end
 
-function M.range(region)
-  local cur = M.session()
-  if not cur then
-    return nil
-  end
-  local m = api.nvim_buf_get_extmark_by_id(cur.buf, M.ns_pos, region.id, { details = true })
-  if not m or not m[1] then
-    return nil
-  end
-  local d = m[3] or {}
-  return m[1], m[2], d.end_row or m[1], d.end_col or m[2]
+--- Primary cursor as a 0-based (row, col).
+function M.primary()
+  local c = api.nvim_win_get_cursor(0)
+  return c[1] - 1, c[2]
 end
 
-local function line_len(buf, row)
-  local l = api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
-  return l and #l or 0
+function M.set_primary(row, col)
+  pcall(api.nvim_win_set_cursor, 0, { row + 1, col })
 end
 
-function M.clamp(buf, row, col)
-  local total = api.nvim_buf_line_count(buf)
-  row = math.max(0, math.min(row, total - 1))
-  return row, math.max(0, math.min(col, line_len(buf, row)))
+--- Extra cursors in buffer order, as { row, col, id } (0-based).
+function M.extras(buf)
+  local out = {}
+  for _, m in ipairs(api.nvim_buf_get_extmarks(buf or 0, M.ns, 0, -1, {})) do
+    out[#out + 1] = { row = m[2], col = m[3], id = m[1] }
+  end
+  return out
 end
 
-function M.add(srow, scol, erow, ecol)
-  local cur = M.start()
-  srow, scol = M.clamp(cur.buf, srow, scol)
-  erow, ecol = M.clamp(cur.buf, erow or srow, ecol or scol)
-  for _, r in ipairs(cur.regions) do
-    local rs, rc = M.range(r)
-    if rs == srow and rc == scol then
-      return nil
-    end
+--- Add an extra cursor, unless one (or the primary) is already there.
+function M.place(buf, row, col)
+  local prow, pcol = M.primary()
+  if row == prow and col == pcol then
+    return false
   end
-  local id = api.nvim_buf_set_extmark(cur.buf, M.ns_pos, srow, scol, {
-    end_row = erow,
-    end_col = ecol,
-    right_gravity = false,
-    end_right_gravity = true,
-  })
-  local region = { id = id }
-  table.insert(cur.regions, region)
-  M.sort()
-  cur.index = M.index_of(region) or #cur.regions
-  return region
+  if #api.nvim_buf_get_extmarks(buf, M.ns, { row, col }, { row, col }, {}) > 0 then
+    return false
+  end
+  api.nvim_buf_set_extmark(buf, M.ns, row, col, {})
+  return true
 end
 
-function M.add_many(list)
-  local cur = M.start()
-  local taken = {}
-  for _, r in ipairs(cur.regions) do
-    local row, col = M.range(r)
-    if row then
-      taken[row .. ':' .. col] = true
-    end
-  end
-  for _, item in ipairs(list) do
-    local srow, scol = M.clamp(cur.buf, item.srow, item.scol)
-    local key = srow .. ':' .. scol
-    if not taken[key] then
-      taken[key] = true
-      local erow, ecol = M.clamp(cur.buf, item.erow or srow, item.ecol or scol)
-      local id = api.nvim_buf_set_extmark(cur.buf, M.ns_pos, srow, scol, {
-        end_row = erow,
-        end_col = ecol,
-        right_gravity = false,
-        end_right_gravity = true,
-      })
-      table.insert(cur.regions, { id = id })
-    end
-  end
-  M.sort()
-  if cur.index == 0 then
-    cur.index = 1
-  end
+function M.del(buf, id)
+  pcall(api.nvim_buf_del_extmark, buf, M.ns, id)
 end
 
-function M.index_of(region)
-  local cur = M.session()
-  if not cur then
-    return nil
-  end
-  for i, r in ipairs(cur.regions) do
-    if r.id == region.id then
-      return i
-    end
-  end
-  return nil
-end
-
-function M.sort()
-  local cur = M.session()
-  if not cur then
-    return
-  end
-  local keyed = {}
-  for _, r in ipairs(cur.regions) do
-    local row, col = M.range(r)
-    if row then
-      table.insert(keyed, { r = r, row = row, col = col })
-    end
-  end
-  table.sort(keyed, function(a, b)
-    if a.row ~= b.row then
-      return a.row < b.row
-    end
-    return a.col < b.col
-  end)
-  cur.regions = {}
-  for _, k in ipairs(keyed) do
-    table.insert(cur.regions, k.r)
-  end
-end
-
-function M.remove(i)
-  local cur = M.session()
-  if not cur or not cur.regions[i] then
-    return
-  end
-  api.nvim_buf_del_extmark(cur.buf, M.ns_pos, cur.regions[i].id)
-  table.remove(cur.regions, i)
-  if #cur.regions == 0 then
-    M.stop()
-    return
-  end
-  if cur.index > #cur.regions then
-    cur.index = #cur.regions
-  end
-end
-
-function M.mark()
-  local cur = M.session()
-  if cur then
-    vim.b[cur.buf].rosavisualmulti = #cur.regions
-    pcall(vim.cmd, 'redrawstatus')
-  end
-end
-
+--- Cursors in the session, the primary included.
 function M.count()
   local cur = M.session()
-  return cur and #cur.regions or 0
+  if not cur then
+    return 0
+  end
+  return #api.nvim_buf_get_extmarks(cur.buf, M.ns, 0, -1, {}) + 1
 end
 
-function M.main()
+--- Publish the cursor count for the lualine mode block.
+function M.mark()
   local cur = M.session()
   if not cur then
-    return nil
+    return
   end
-  return cur.regions[cur.index]
+  local n = M.count()
+  if n > 1 then
+    cur.had_extras = true
+  end
+  vim.b[cur.buf].rosavisualmulti = n
+  pcall(vim.cmd.redrawstatus)
 end
 
 return M

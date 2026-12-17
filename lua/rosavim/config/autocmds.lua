@@ -63,11 +63,35 @@ vim.api.nvim_create_autocmd('FileType', {
   command = 'setlocal nolist',
 })
 
-vim.api.nvim_create_autocmd('TextYankPost', {
-  desc = 'Highlight when yanking (copying) text',
+-- cmdheight=0 (ui2) leaves no room for "recording @q". With lualine on, its
+-- mode block shows it; with lualine hidden, keep a notification up for as
+-- long as the recording lasts.
+vim.api.nvim_create_autocmd('RecordingEnter', {
+  group = misc_group,
+  callback = function()
+    if toggles.get 'lualine' then
+      return
+    end
+    pcall(function()
+      Snacks.notify.info('Recording @' .. vim.fn.reg_recording(), { id = 'rosavim_recording', title = 'Macro', timeout = false })
+    end)
+  end,
+})
+
+vim.api.nvim_create_autocmd('RecordingLeave', {
+  group = misc_group,
+  callback = function()
+    pcall(function()
+      Snacks.notifier.hide 'rosavim_recording'
+    end)
+  end,
+})
+
+vim.api.nvim_create_autocmd({ 'TextYankPost', 'TextPutPost' }, {
+  desc = 'Highlight yanked and pasted text',
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
   callback = function()
-    vim.hl.on_yank()
+    vim.hl.hl_op()
   end,
 })
 
@@ -108,81 +132,11 @@ vim.api.nvim_create_autocmd({ 'FocusLost', 'BufLeave' }, {
   end,
 })
 
--- Auto-reload buffers changed on disk (RosaAI, git, external edits)
-local autoread_group = vim.api.nvim_create_augroup('kickstart-autoread', { clear = true })
-
---- Re-stat the file buffers currently ON SCREEN and reload the ones that
---- changed on disk.
----
---- Bare `:checktime` stats EVERY loaded buffer, so an afternoon in a monorepo
---- turns each idle tick into hundreds of stat() calls. Only what you can see
---- has to be polled: a hidden buffer is checked by the BufEnter below the
---- instant you switch to it, so nothing is missed — and a file the RosaAI CLI
---- writes to while it sits in a visible split still refreshes live.
-local function checktime_visible()
-  local seen = {}
-  for _, win in ipairs(vim.api.nvim_list_wins()) do
-    local buf = vim.api.nvim_win_get_buf(win)
-    if not seen[buf] and vim.bo[buf].buftype == '' and vim.api.nvim_buf_get_name(buf) ~= '' then
-      seen[buf] = true
-      pcall(vim.cmd, 'silent! checktime ' .. buf)
-    end
-  end
-end
-
--- CursorHoldI is deliberately absent: doing this mid-typing (every `updatetime`
--- pause in insert mode) buys nothing — the file cannot have changed under you
--- while you type into it, and CursorHold covers the moment you stop.
-vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold', 'TermLeave' }, {
-  group = autoread_group,
-  callback = function()
-    if not toggles.get 'autoread' then
-      return
-    end
-    -- Skip special buffers (terminals, prompts, non-file buffers)
-    if vim.bo.buftype ~= '' or vim.fn.mode() == 'c' then
-      return
-    end
-    checktime_visible()
-  end,
-})
-
--- Live reload while parked in a terminal (e.g. the RosaAI CLI): the event autocmd
--- above already covers normal editing via CursorHold, but CursorHold never fires
--- while focused on a terminal buffer, so a visible file split wouldn't refresh as
--- the CLI writes to disk. This timer fills only that gap.
--- `checktime` just stats files and never touches buffers with unsaved changes.
-local autoread_interval = 1000 -- ms
-local autoread_timer = vim.uv.new_timer()
-if autoread_timer then
-  autoread_timer:start(
-    autoread_interval,
-    autoread_interval,
-    vim.schedule_wrap(function()
-      if not toggles.get 'autoread' then
-        return
-      end
-      -- Only act while focused on a non-file buffer (terminal/prompt). When you're
-      -- in a normal buffer, CursorHold already reloads all buffers on idle.
-      if vim.bo.buftype == '' then
-        return
-      end
-      -- Same visible-only scan: it is the on-screen split that has to refresh
-      -- while the CLI writes, and it already skips the work when nothing is up.
-      checktime_visible()
-    end)
-  )
-
-  vim.api.nvim_create_autocmd('VimLeavePre', {
-    group = autoread_group,
-    callback = function()
-      if autoread_timer and not autoread_timer:is_closing() then
-        autoread_timer:stop()
-        autoread_timer:close()
-      end
-    end,
-  })
-end
+-- Auto-reload buffers changed on disk (RosaAI, git, external edits).
+-- Since Nvim 0.13 'autoread' is driven by OS file watchers, so a visible split
+-- refreshes the moment the file changes (even while focused on a terminal)
+-- with no polling timer or CursorHold scan.
+vim.o.autoread = toggles.get 'autoread'
 
 -- Rosaterm
 function _G.set_terminal_keymaps()

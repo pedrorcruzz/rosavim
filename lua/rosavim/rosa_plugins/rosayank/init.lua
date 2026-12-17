@@ -58,10 +58,7 @@ function M.setup()
   vim.api.nvim_create_autocmd('TextYankPost', {
     group = vim.api.nvim_create_augroup('rosayank', { clear = true }),
     callback = function()
-      -- Highlight
-      vim.hl.on_yank { timeout = 150 }
-
-      -- Capture yank
+      -- The yank highlight itself lives in config/autocmds.lua
       local event = vim.v.event
       if event.operator == 'y' then
         push {
@@ -114,7 +111,7 @@ function M.pick()
       if item then
         -- Set the unnamed register and paste
         vim.fn.setreg('"', item.entry.text, item.entry.regtype)
-        vim.api.nvim_put(vim.split(item.entry.text, '\n', { plain = true }), item.entry.regtype, true, true)
+        vim.api.nvim_put(item.entry.text, item.entry.regtype, true, true)
       end
     end,
   }
@@ -212,7 +209,7 @@ function M.menu()
         ctx.close()
         vim.schedule(function()
           vim.fn.setreg('"', entry.text, entry.regtype)
-          vim.api.nvim_put(vim.split(entry.text, '\n', { plain = true }), entry.regtype, true, true)
+          vim.api.nvim_put(entry.text, entry.regtype, true, true)
         end)
       end,
     },

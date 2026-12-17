@@ -3,12 +3,13 @@ vim.loader.enable()
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
--- Silence the `client.supports_method` deprecation (comes from plugins, not this config)
+-- Silence the dot-call `client.*` deprecations (yazi.nvim and others still call
+-- client.supports_method/request_sync/notify; this config uses `client:` only)
 do
   local original = vim.deprecate
   ---@diagnostic disable-next-line: duplicate-set-field
   vim.deprecate = function(name, ...)
-    if name == 'client.supports_method' then
+    if type(name) == 'string' and name:sub(1, 7) == 'client.' then
       return
     end
     return original(name, ...)
@@ -19,6 +20,7 @@ require 'rosavim'
 require 'rosavim.config.keybinds'
 require 'rosavim.config.autocmds'
 require 'rosavim.config.options'
+require 'rosavim.config.ui2'
 require 'rosavim.config.filetypes'
 require 'rosavim.lsp.lsp-handlers'
 

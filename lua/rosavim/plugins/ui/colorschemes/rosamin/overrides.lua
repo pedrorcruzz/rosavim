@@ -206,16 +206,6 @@ function M.get(mode, transparent_background)
       SnacksDashboardFile = { fg = '#383A42' },
       SnacksDashboardTitle = { fg = '#1A1A1A' },
 
-      NoiceConfirmBorder = { fg = '#C0C0C0' },
-      NoiceCmdlinePrompt = { fg = '#909090' },
-      NoiceCmdlinePopupBorder = { fg = '#C0C0C0' },
-      NoiceCmdlinePopupTitleCmdline = { fg = '#1A1A1A' },
-      NoiceCmdlinePopupTitle = { fg = '#1A1A1A' },
-      NoiceCmdlineTitle = { fg = '#1A1A1A' },
-      NoiceCmdlineIcon = { fg = '#383A42' },
-      NoiceCmdlineIconSearch = { fg = '#7C3AED' },
-
-
       WhichkeyTitle = { fg = '#383A42' },
       WhichkeyGroup = { fg = '#383A42' },
 
@@ -491,17 +481,6 @@ function M.get(mode, transparent_background)
     SnacksDashboardTitle = { fg = '#ffffff' },
     -- snacksdashboardspecial = { fg = '#ff657e' },
     -- SnacksDashboardNormal = { fg = '#4c4c4c' }, --4b4f6b
-
-    -- noice
-    NoiceConfirmBorder = { fg = '#4c4c4c' },
-    NoiceCmdlinePrompt = { fg = '#4c4c4c' },
-    NoiceCmdlinePopupBorder = { fg = '#4c4c4c' },
-    NoiceCmdlinePopupTitleCmdline = { fg = '#ffffff' },
-    NoiceCmdlinePopupTitle = { fg = '#ffffff' },
-    NoiceCmdlineTitle = { fg = '#ffffff' },
-    NoiceCmdlineIcon = { fg = '#abb2bf' }, --#ffffff
-    NoiceCmdlineIconSearch = { fg = '#c18efe' }, --#ffffff
-
 
     -- whichkey
     WhichkeyTitle = { fg = '#abb2bf' },

@@ -232,12 +232,12 @@ function M.restore()
   -- Restore sizes (two passes for accuracy)
   for _, w in ipairs(wins) do
     if vim.api.nvim_win_is_valid(w.win) then
-      vim.api.nvim_win_set_width(w.win, w.width)
+      vim.api.nvim_win_resize(w.win, w.width, -1)
     end
   end
   for _, w in ipairs(wins) do
     if vim.api.nvim_win_is_valid(w.win) then
-      vim.api.nvim_win_set_height(w.win, w.height)
+      vim.api.nvim_win_resize(w.win, -1, w.height)
     end
   end
 
@@ -351,12 +351,12 @@ function M.restore_files()
     wins = rebuild(s.tree, win)
     for _, w in ipairs(wins) do
       if vim.api.nvim_win_is_valid(w.win) then
-        vim.api.nvim_win_set_width(w.win, w.width)
+        vim.api.nvim_win_resize(w.win, w.width, -1)
       end
     end
     for _, w in ipairs(wins) do
       if vim.api.nvim_win_is_valid(w.win) then
-        vim.api.nvim_win_set_height(w.win, w.height)
+        vim.api.nvim_win_resize(w.win, -1, w.height)
       end
     end
   end)

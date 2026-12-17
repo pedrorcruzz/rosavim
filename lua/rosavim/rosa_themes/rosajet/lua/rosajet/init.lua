@@ -408,16 +408,6 @@ local function set_groups()
     SnacksNotifierTitleWarn = { fg = colors.fgAlt, bold = true },
     SnacksNotifierTitleError = { fg = colors.fgAlt, bold = true },
 
-    -- noice
-    NoiceConfirmBorder = { fg = colors.border },
-    NoiceCmdlinePrompt = { fg = colors.fgInactive },
-    NoiceCmdlinePopupBorder = { fg = colors.border },
-    NoiceCmdlinePopupTitleCmdline = { fg = colors.fgAlt },
-    NoiceCmdlinePopupTitle = { fg = colors.fgAlt },
-    NoiceCmdlineTitle = { fg = colors.fgAlt },
-    NoiceCmdlineIcon = { fg = colors.info },
-    NoiceCmdlineIconSearch = { fg = colors.warn },
-
     -- blink.cmp
     BlinkCmpMenu = { fg = colors.fg, bg = float },
     BlinkCmpMenuBorder = { fg = colors.border, bg = float },

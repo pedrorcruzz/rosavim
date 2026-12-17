@@ -239,7 +239,7 @@ return function()
           vim.api.nvim_set_option_value('winbar', '', { scope = 'local', win = win })
         else
           local buf = vim.api.nvim_win_get_buf(win)
-          vim.api.nvim_exec_autocmds('BufWinEnter', { buffer = buf })
+          vim.api.nvim_exec_autocmds('BufWinEnter', { buf = buf })
         end
       end
     end,

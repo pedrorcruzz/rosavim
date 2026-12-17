@@ -57,7 +57,7 @@ local defaults = {
   cursorline = true,
   -- Autocmd toggles
   lastpos = false,
-  autoread = true, -- reload buffers changed on disk (RosaAI, git, etc.) on focus/idle
+  autoread = true, -- reload buffers changed on disk (RosaAI, git, etc.) via native file watchers
   dotenv_syntax = true,
   no_auto_comment = true,
   autosave_focuslost = true,

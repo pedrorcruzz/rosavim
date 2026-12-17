@@ -96,7 +96,6 @@ Rosavim usa **treesitter nativo do Neovim 0.12+** — nenhum plugin necessário 
 |:-------|:----------|
 | [snacks.nvim](https://github.com/folke/snacks.nvim) | Tudo-em-um: dashboard, file explorer, picker, notificador, profiler e mais |
 | [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) | Statusline rápida e customizável |
-| [noice.nvim](https://github.com/folke/noice.nvim) | UI moderna para mensagens, linha de comando e popups |
 | [dropbar.nvim](https://github.com/Bekaboo/dropbar.nvim) | Barra de navegação com breadcrumbs estilo IDE |
 | [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) | Barra de abas de buffers com diagnósticos, pick e ordenação |
 | [incline.nvim](https://github.com/b0o/incline.nvim) | Indicador flutuante de nome de arquivo por janela |
@@ -134,7 +133,7 @@ Rosavim vem com seus próprios temas built-in, armazenados em `lua/rosavim/rosa_
 |:-------|:----------|
 | [nvim-surround](https://github.com/kylechui/nvim-surround) | Adicionar, mudar e deletar caracteres ao redor |
 | [vim-matchup](https://github.com/andymass/vim-matchup) | Correspondência `%` estendida para construções de linguagem |
-| Rosavisualmulti (built-in) | Edição com múltiplos cursores sobre extmarks — cursores por ocorrência, coluna e regex, replay de insert, comandos normais e macros em todos os cursores, align, popup de rename, menu dinâmico de ações (`<leader>kv`) |
+| Rosavisualmulti (built-in) | Front-end de múltiplos cursores sobre o multicursor nativo do Neovim: cursores por ocorrência, coluna e regex, align, popup de rename, numeração, menu dinâmico de ações (`<leader>kv`) |
 | Rosayank (built-in) | Histórico de yank com persistência — ring buffer de 50 entradas, limpeza automática |
 | Rosatag (built-in) | Fecha e renomeia tags html/jsx ao vivo, varredura de texto puro, sem precisar de parser do treesitter (toggles em `<leader>lat`, rename manual `<leader>kr`) |
 | [todo-comments.nvim](https://github.com/folke/todo-comments.nvim) | Destacar e buscar TODO, FIXME, HACK, etc. |

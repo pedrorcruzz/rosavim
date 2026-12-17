@@ -33,5 +33,16 @@ return {
       inactive_sections = sections.inactive_sections,
     }
     lualine.hide { unhide = toggles.get 'lualine' }
+
+    -- Show/hide the macro indicator in the mode block right away; lualine's
+    -- default refresh events do not include recording.
+    vim.api.nvim_create_autocmd({ 'RecordingEnter', 'RecordingLeave' }, {
+      group = vim.api.nvim_create_augroup('RosavimLualineRecording', { clear = true }),
+      callback = function()
+        vim.schedule(function()
+          lualine.refresh { place = { 'statusline' } }
+        end)
+      end,
+    })
   end,
 }

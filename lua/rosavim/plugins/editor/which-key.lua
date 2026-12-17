@@ -237,6 +237,9 @@ return {
     { '<leader>LC', '<cmd>Lazy clear<cr>', desc = 'Clear' },
     { '<leader>Lu', '<cmd>Lazy update<cr>', desc = 'Update' },
     { '<leader>Ls', '<cmd>Lazy sync<cr>', desc = 'Sync' },
+    -- Native :restart (Nvim 0.13) keeps windows and buffers. The built-in ZR
+    -- is unreachable here because Z opens the Rosaterm float.
+    { '<leader>Lr', '<cmd>restart<cr>', desc = 'Restart Rosavim' },
 
     --Wrap
     -- { "<leader>'", '<cmd>:set wrap<cr>', desc = 'Wrap' },

@@ -616,14 +616,14 @@ Quer revisar **tudo** no repositório (suas edições incluídas), não só as d
 
 ## Rosavisualmulti (Múltiplos cursores)
 
-Os cursores ficam em extmarks, então acompanham qualquer edição. A sessão termina com `<Esc>` ou quando você troca de arquivo.
+Feito em cima do multicursor nativo do Neovim (0.13): o Rosavisualmulti decide onde os cursores ficam e o Neovim faz a edição, então qualquer comando normal, operador, insert, `.` ou macro roda em todos os cursores e entra num único passo de undo. A sessão termina com `<Esc>`, quando você troca de arquivo ou quando sobra só um cursor.
 
 **Criando cursores**
 
 | Modo | Tecla | Ação | Exemplo |
 |:----:|:------|:-----|:--------|
 | n | `<C-n>` | Seleciona a palavra sob o cursor e depois cada ocorrência igual | `Ctrl n` em `pedro`, de novo para o próximo `pedro` |
-| x | `<C-n>` | Um cursor por linha da seleção visual | `V j j` e `Ctrl n` para ficar com 3 cursores |
+| x | `<C-n>` | Uma linha selecionada: esse texto vira a ocorrência. Várias linhas: um cursor por linha | `v e` e `Ctrl n` / `V j j` e `Ctrl n` para ficar com 3 cursores |
 | n | `<C-Down>` / `<C-Up>` | Adiciona cursor na linha de baixo / de cima, mesma coluna | edição em coluna, ignora o texto |
 | n | `<leader>kva` | Seleciona todas as ocorrências de uma vez | `Space k v a` |
 
@@ -641,14 +641,16 @@ Os cursores ficam em extmarks, então acompanham qualquer edição. A sessão te
 
 | Modo | Tecla | Ação | Exemplo |
 |:----:|:------|:-----|:--------|
-| n | `i` `a` `I` `A` | Insere antes / depois / no início / no fim da linha | o que você digita entra em todos os cursores quando aperta `<Esc>` |
+| n | `i` `I` `A` | Insere antes / no início / no fim da linha | o que você digita aparece ao vivo em todos os cursores |
+| n | `a` | Insere depois da ocorrência selecionada | `Ctrl n Ctrl n a _old` transforma `foo` em `foo_old` |
 | n | `c` | Troca a seleção | |
 | n | `d` / `x` | Apaga a seleção | |
 | n | `D` | Apaga as linhas inteiras | |
-| n | `y` / `p` / `P` | Copia / cola por cima / cola antes | |
+| n | `y` / `p` / `P` | Copia / cola por cima / cola antes | cada cursor tem seus próprios registradores |
 | n | `gu` / `gU` / `~` | Minúsculas / maiúsculas / inverte | |
-| n | `.` | Roda um comando normal qualquer em todos os cursores | `ci"novo`, `>>`, `dt,`, `cit` |
-| n | `@` | Roda um macro de um registrador em todos os cursores | |
+| n | `.` / `@q` | Repete a última mudança / roda um macro em todos os cursores | teclas normais do Vim, nada novo pra aprender |
+
+Nas sessões de coluna (`<C-Down>` / `<C-Up>` / várias linhas no visual) não existe ocorrência selecionada, então `c`, `d`, `y` e companhia continuam Vim puro: `cw`, `dd`, `y$`, `>>` rodam em todos os cursores.
 
 **Menu e popups**
 
@@ -658,9 +660,20 @@ Os cursores ficam em extmarks, então acompanham qualquer edição. A sessão te
 | n | `<leader>kvr` | Popup de rename, já preenchido com a palavra selecionada | seleciona todos os `pedro`, reescreve uma vez, todos mudam |
 | n | `<leader>kva` | Seleciona todas as ocorrências | |
 
-Dentro do menu: `/` cursores por regex do vim, `.` comando normal, `@` macro, `l` alinha os cursores, `L` alinha num caractere, `s` surround, `#` numera os cursores, `r` rename.
+Dentro do menu: `/` cursores por regex do vim, `.` comando normal, `@` macro, `l` alinha os cursores, `L` alinha num caractere, `s` surround, `#` numera os cursores, `f` modo follow (movimentos como `w` ou `f,` movem todos os cursores), `r` rename.
 
-Toda operação entra num único passo de undo. O bloco de modo do lualine mostra `ROSAVISUALMULTI` com a contagem viva de cursores enquanto a sessão está ativa.
+O bloco de modo do lualine mostra `ROSAVISUALMULTI` com a contagem viva de cursores enquanto a sessão está ativa.
+
+**Teclas nativas (funcionam em qualquer lugar, sem sessão)**
+
+| Modo | Tecla | Ação | Exemplo |
+|:----:|:------|:-----|:--------|
+| n | `Q` | Liga/desliga um cursor onde você está | `Q j j Q` e depois `ciw` |
+| x | `Q` | Um cursor por linha selecionada | |
+| n | `zq{movimento}` | Um cursor em cada alvo do movimento | `zq*` cada ocorrência da palavra, `zqw` cada palavra |
+| n | `<C-LeftMouse>` | Liga/desliga um cursor no clique | |
+| n | `g<C-a>` | Número crescente em cada cursor | uma coluna de cursores vira 1, 2, 3 |
+| n | `<C-l>` / `gQ` | Limpa os cursores / traz os últimos de volta | |
 
 ---
 
@@ -698,6 +711,7 @@ Toda operação entra num único passo de undo. O bloco de modo do lualine mostr
 | n | `<leader>LC` | Clear | `Space Shift+l Shift+c` para limpar o cache do Lazy |
 | n | `<leader>Lu` | Update | `Space Shift+l u` para atualizar todos os plugins |
 | n | `<leader>Ls` | Sync | `Space Shift+l s` para sincronizar todos os plugins |
+| n | `<leader>Lr` | Reiniciar o Rosavim | `Space Shift+l r` reinicia e traz de volta suas janelas e buffers (`:restart` nativo) |
 
 ---
 
@@ -706,6 +720,10 @@ Toda operação entra num único passo de undo. O bloco de modo do lualine mostr
 | Modo | Tecla | Ação | Exemplo |
 |:----:|:------|:-----|:--------|
 | n | `<leader>lR` | Rosavim | `Space l Shift+r` para executar o comando Rosavim |
+| n | `g<` | Histórico de mensagens | abre todas as mensagens no pager, `q` fecha |
+| x | `an` / `in` | Seleciona o nó treesitter pai / filho | `v an an` aumenta a seleção nó por nó |
+| x | `]n` / `[n` | Seleciona o próximo / anterior nó treesitter | |
+| x | `]N` / `[N` | Estende a seleção até o próximo / anterior nó | |
 | n | `<leader>N` | Histórico de notificações | `Space Shift+n` para navegar notificações anteriores |
 | n | `<leader>.` | Dispensar notificação | `Space .` para dispensar a notificação atual |
 | n | `<leader>lxs` | Selecionar venv Python | `Space l x s` para escolher um ambiente virtual Python |

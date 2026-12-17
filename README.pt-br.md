@@ -6,7 +6,7 @@
 
 **Uma distribuição Neovim moderna, produtiva e pronta para o mundo real.**
 
-[![Neovim](https://img.shields.io/badge/Neovim-0.12%2B-57A143?style=for-the-badge&logo=neovim&logoColor=57A143&labelColor=1a1a2e)](https://neovim.io)
+[![Neovim](https://img.shields.io/badge/Neovim-0.13%2B-57A143?style=for-the-badge&logo=neovim&logoColor=57A143&labelColor=1a1a2e)](https://neovim.io)
 [![Lua](https://img.shields.io/badge/Lua-2C2D72?style=for-the-badge&logo=lua&logoColor=white)](https://www.lua.org)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
@@ -49,7 +49,7 @@ Na primeira execução, o **Lazy.nvim** instala os plugins e o **Mason** configu
 
 | Dependência | Versão |
 |:------------|:-------|
-| **Neovim** | **>= 0.12** |
+| **Neovim** | **>= 0.13** |
 | Git | >= 2.19 |
 | Node.js | >= 18 |
 | Python | >= 3.10 |
@@ -114,7 +114,7 @@ Guias detalhados ficam em [`docs/manual`](docs/manual/):
 <br>
 
 - **5 temas próprios**: **Rosamin** (padrão, minimal), **Rosavintage** (quente, terroso), **Rosanight** (monocromático, OLED preto), **Rosajet** (palette das JetBrains) e **Rosagawa** (palette do Kanagawa), todos com dark/light mode e transparência
-- **Dashboard**, statusline **Lualine** (separadores selecionáveis), abas **Bufferline**, breadcrumbs **Dropbar**, nomes flutuantes **Incline** e **Noice** para mensagens modernas
+- **Dashboard**, statusline **Lualine** (separadores selecionáveis), abas **Bufferline**, breadcrumbs **Dropbar**, nomes flutuantes **Incline** e o **ui2** nativo do Neovim para mensagens e linha de comando
 - Troca de **dark/light** e de **tema** com um atalho
 
 </details>
@@ -339,7 +339,7 @@ Referência completa: **[Manual de Atalhos](docs/manual/keybinds.pt-br.md)**.
 │   ├── plugins/
 │   │   ├── env/                   # LSP, Mason, Treesitter, DAP, lint, format, git
 │   │   ├── ai/                    # Copilot, RosaAI
-│   │   ├── ui/                    # temas, statusline, dashboard, bufferline, noice
+│   │   ├── ui/                    # temas, statusline, dashboard, bufferline
 │   │   ├── editor/                # terminal, navegação, operações de arquivo, projetos
 │   │   ├── coding/                # flash, surround, multi-cursor
 │   │   ├── language/              # específicos de linguagem (Laravel, Spring, Django, etc)

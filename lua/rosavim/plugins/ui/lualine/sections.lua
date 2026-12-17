@@ -76,6 +76,12 @@ function M.build(sep)
           if vim.b.rosavisualmulti then
             return ('󰆿 ROSAVISUALMULTI %d'):format(vim.b.rosavisualmulti)
           end
+          -- cmdheight=0 (ui2) leaves no room for "recording @q", so the
+          -- mode block carries it.
+          local reg = vim.fn.reg_recording()
+          if reg ~= '' then
+            return '󰑋 ' .. mode .. ' @' .. reg
+          end
           return '󰧱 ' .. mode
         end,
         separator = sep.mode,

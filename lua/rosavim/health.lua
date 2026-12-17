@@ -5,13 +5,13 @@ function M.check()
 
   vim.health.start(rosavim.name .. ' v' .. rosavim.version)
 
-  -- Neovim version: the config uses lsp/*.lua runtime configs, vim.fs.root,
-  -- winborder and vim.lsp.enable, all 0.11+/0.12 APIs.
+  -- Neovim version: the config uses ui2, native multicursor, vim.hl.hl_op,
+  -- vim.uri, nvim_win_resize and watcher-driven 'autoread', all 0.13 APIs.
   local nvim = vim.version()
-  if vim.fn.has 'nvim-0.12' == 1 then
+  if vim.fn.has 'nvim-0.13' == 1 then
     vim.health.ok('Neovim v' .. nvim.major .. '.' .. nvim.minor .. '.' .. nvim.patch)
   else
-    vim.health.error('Neovim >= 0.12 required', 'Update Neovim')
+    vim.health.error('Neovim >= 0.13 required', 'Update Neovim')
   end
 
   -- Git

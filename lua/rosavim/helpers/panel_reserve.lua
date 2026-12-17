@@ -207,7 +207,7 @@ local function ensure_spacer(rows)
   if spacer_valid() then
     if api.nvim_win_get_height(spacer.win) ~= rows then
       without_events(function()
-        pcall(api.nvim_win_set_height, spacer.win, rows)
+        pcall(api.nvim_win_resize, spacer.win, -1, rows)
       end)
     end
     return
@@ -269,7 +269,7 @@ local function ensure_vspacer(side, cols)
   if vspacer_valid(side) then
     if api.nvim_win_get_width(vs.win) ~= cols then
       without_events(function()
-        pcall(api.nvim_win_set_width, vs.win, cols)
+        pcall(api.nvim_win_resize, vs.win, cols, -1)
       end)
     end
     return

@@ -49,9 +49,10 @@ return {
         nerd_font_variant = 'propo',
       },
 
+      -- Signature help auto-opens on trigger characters like `(` and `,`
+      -- (noice.nvim used to provide this before the switch to native ui2).
       signature = {
-        enabled = false,
-        -- auto_show = true,
+        enabled = true,
         window = { border = 'none' },
       },
 

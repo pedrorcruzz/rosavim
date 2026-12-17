@@ -84,9 +84,10 @@ vim.opt.smartcase = true
 vim.opt.signcolumn = 'yes'
 
 -- How long the cursor must sit still before CursorHold fires. Well under the
--- 4000ms default so idle work (LSP reference highlight, the autoread check)
--- still feels immediate, but not so tight that it runs several times a second
--- while you pause mid-thought.
+-- 4000ms default so idle work (LSP reference highlight, the diagnostic
+-- current_line refresh, which Nvim 0.13 moved to CursorHold) still feels
+-- immediate, but not so tight that it runs several times a second while you
+-- pause mid-thought.
 vim.opt.updatetime = 400
 
 -- Decrease mapped sequence wait time
@@ -108,6 +109,12 @@ vim.opt.inccommand = 'split'
 
 -- Minimal number of screen lines to keep above and below the cursor.
 vim.opt.scrolloff = 10
+-- Keep that margin at the end of the file too, so the last lines can still sit
+-- centered instead of pinned to the bottom edge (Nvim 0.13+).
+vim.opt.scrolloffpad = 1
+
+-- Silence the "1 change; before #12" messages on undo/redo (Nvim 0.13+).
+vim.opt.shortmess:append 'u'
 
 -- Status line
 vim.o.laststatus = 3 -- or 3,  if u want global bar even hidden or 0 if u want to disable it

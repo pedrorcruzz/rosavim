@@ -64,7 +64,7 @@ local function open_float(uri, range, geom, opts)
   opts = opts or {}
   setup_highlights()
 
-  local bufnr = vim.uri_to_bufnr(uri)
+  local bufnr = vim.uri.to_buf(uri)
   vim.fn.bufload(bufnr)
 
   local width = (geom and geom.width) or math.min(config.width, vim.o.columns - 4)
@@ -72,7 +72,7 @@ local function open_float(uri, range, geom, opts)
   local row = (geom and geom.row) or math.floor((vim.o.lines - height) / 2)
   local col = (geom and geom.col) or math.floor((vim.o.columns - width) / 2)
 
-  local filename = vim.fn.fnamemodify(vim.uri_to_fname(uri), ':~:.')
+  local filename = vim.fn.fnamemodify(vim.uri.to_fname(uri), ':~:.')
   local lnum = range and ((range.start.line or 0) + 1) or nil
   local title_text = filename .. (lnum and (':' .. lnum) or '')
 
@@ -225,7 +225,7 @@ function M.file(path, line, geom, opts)
   if not path or path == '' then
     return
   end
-  local uri = vim.uri_from_fname(path)
+  local uri = vim.uri.from_fname(path)
   local range
   if line and line > 0 then
     range = { start = { line = line - 1, character = 0 } }
